@@ -269,7 +269,9 @@ public class TimelineChartToolTip extends AbstractChartToolTip
                         - 2 * ((GridLayout) data.getLayout()).marginWidth;
 
         hint.setFont(this.resourceManager
-                        .create(FontDescriptor.createFrom(data.getFont()).increaseHeight(-3).withStyle(SWT.ITALIC)));
+                        .create(FontDescriptor.createFrom(data.getFont())
+                                        .increaseHeight(-(data.getFont().getFontData()[0].getHeight() / 4))
+                                        .withStyle(SWT.ITALIC)));
     }
 
     @Override
