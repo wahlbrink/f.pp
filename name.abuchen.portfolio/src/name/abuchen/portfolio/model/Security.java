@@ -977,7 +977,7 @@ public final class Security implements Attributable, InvestmentVehicle
             b.append('\n').append(tickerSymbol);
 
         if (notEmpty(note))
-            b.append("\n\n").append(note); //$NON-NLS-1$
+            b.append("\n＿＿＿＿＿＿＿＿＿＿\n").append(note); //$NON-NLS-1$
 
         return b.toString();
     }
