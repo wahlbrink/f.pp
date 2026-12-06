@@ -3,6 +3,7 @@ package name.abuchen.portfolio.snapshot.security;
 import java.lang.ref.WeakReference;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -16,6 +17,7 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.CostMethod;
 import name.abuchen.portfolio.model.InvestmentVehicle;
 import name.abuchen.portfolio.model.Named;
+import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityPrice;
 import name.abuchen.portfolio.model.TaxesAndFees;
@@ -162,6 +164,8 @@ public final class LazySecurityPerformanceRecord extends BaseSecurityPerformance
     private final LazyValue<Long> sharesHeld = new LazyValue<>(
                     () -> Calculation.perform(SharesHeldCalculation.class, converter, security, lineItems)
                                     .getSharesHeld());
+    private final LazyValue<Map<Portfolio, Long>> sharesHeldByPortfolio = new LazyValue<>(() -> Calculation
+                    .perform(SharesHeldByPortfolioCalculation.class, converter, security, lineItems).getSharesHeld());
 
     /**
      * cost of shares held
@@ -315,6 +319,11 @@ public final class LazySecurityPerformanceRecord extends BaseSecurityPerformance
     public Long getSharesHeld()
     {
         return sharesHeld.get();
+    }
+
+    public Map<Portfolio, Long> getSharesHeldByPortfolio()
+    {
+        return sharesHeldByPortfolio.get();
     }
 
     public Quote getCostPerSharesHeld(CostMethod costMethod, TaxesAndFees taxesAndFees)

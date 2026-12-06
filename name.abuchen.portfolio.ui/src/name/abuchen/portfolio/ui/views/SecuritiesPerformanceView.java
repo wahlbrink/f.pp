@@ -60,6 +60,7 @@ import name.abuchen.portfolio.model.Adaptable;
 import name.abuchen.portfolio.model.AttributeType;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.CostMethod;
+import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.SecurityPrice;
 import name.abuchen.portfolio.model.TaxesAndFees;
@@ -195,15 +196,18 @@ public class SecuritiesPerformanceView extends AbstractFinanceView implements Re
         private static final String TOP = SecuritiesPerformanceView.class.getSimpleName() + "@top"; //$NON-NLS-1$
         private static final String BOTTOM = SecuritiesPerformanceView.class.getSimpleName() + "@bottom"; //$NON-NLS-1$
 
+        private final Client filteredClient;
+
         private final Map<String, AggregateRow> filter2aggregates = new HashMap<>();
         private final Map<String, AggregateRow> predicate2cache = new HashMap<>();
 
         private boolean hideTotalsAtTheTop;
         private boolean hideTotalsAtTheBottom;
 
-        public Model(LazySecurityPerformanceSnapshot snapshot)
+        public Model(Client filteredClient, LazySecurityPerformanceSnapshot snapshot)
         {
             super(snapshot.getRecords());
+            this.filteredClient = filteredClient;
 
             this.hideTotalsAtTheTop = getPreferenceStore().getBoolean(TOP);
             this.hideTotalsAtTheBottom = getPreferenceStore().getBoolean(BOTTOM);
@@ -951,6 +955,32 @@ public class SecuritiesPerformanceView extends AbstractFinanceView implements Re
             {
                 var row = (RowElement) e;
                 return row.performanceRecord != null ? row.performanceRecord.getSharesHeld() : null;
+            }
+
+            @Override
+            public String getToolTipText(Object element)
+            {
+                var row = (RowElement) element;
+                if (row.performanceRecord != null)
+                {
+                    final Long sharesHeld = row.performanceRecord.getSharesHeld();
+                    if (sharesHeld != null)
+                    {
+                        StringBuilder sb = new StringBuilder();
+                        Map<Portfolio, Long> sharesHeldByPortfolio = row.performanceRecord.getSharesHeldByPortfolio();
+                        for (var portfolio : model.filteredClient.getPortfolios())
+                        {
+                            final Long n = sharesHeldByPortfolio.get(portfolio);
+                            sb.append(TextUtil.tooltip(portfolio.getName())).append(": ") //$NON-NLS-1$ //
+                                            .append((n != null) ? Values.Share.format(n) : "0") //$NON-NLS-1$ //
+                                            .append("\n"); //$NON-NLS-1$
+                        }
+                        sb.append(Messages.LabelTotalSum).append(": ") //$NON-NLS-1$ //
+                                        .append(Values.Share.format(sharesHeld));
+                        return sb.toString();
+                    }
+                }
+                return null;
             }
         });
         column.setCompareBy(e -> ((LazySecurityPerformanceRecord) e).getSharesHeld());
@@ -1992,7 +2022,7 @@ public class SecuritiesPerformanceView extends AbstractFinanceView implements Re
         Interval period = dropDown.getSelectedPeriod().toInterval(LocalDate.now());
         CurrencyConverter converter = new CurrencyConverterImpl(factory, getClient().getBaseCurrency());
 
-        model = new Model(LazySecurityPerformanceSnapshot.create(filteredClient, converter, period));
+        model = new Model(filteredClient, LazySecurityPerformanceSnapshot.create(filteredClient, converter, period));
 
         recordColumns.invalidateCache();
         records.setInput(model.getRows());
